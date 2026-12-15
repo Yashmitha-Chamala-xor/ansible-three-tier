@@ -1,269 +1,323 @@
-StockFlow – AWS Three-Tier Deployment Using Ansible
-Project Overview
-StockFlow is a retail inventory and order management application deployed on AWS using Ansible automation.
-The project implements a three-tier architecture consisting of:
-Web Tier: Nginx reverse proxy.
-Application Tier: Python Flask application served using Gunicorn.
-Database Tier: MySQL 8.4 database.
-Ansible is used to automate infrastructure configuration, software installation, application deployment, and service management.
-APT-Cacher-NG is configured on the Ansible control node to provide package caching for managed EC2 instances without requiring a NAT Gateway.
-Architecture Diagram
-## Architecture Diagram
- 
+# StockFlow – Three-Tier Application Deployment Using Ansible
+
+## 1. Project Overview
+
+StockFlow is a three-tier application deployment project implemented using Ansible on AWS EC2 instances.
+
+The infrastructure is divided into three layers: Web Server, Application Server, and Database Server. Ansible automates the configuration and deployment of these servers from a centralized Control Node.
+
+### Project Objectives
+
+- Configure passwordless SSH authentication.
+- Organize Ansible configuration and inventory.
+- Implement reusable Ansible roles.
+- Configure separate Web, Application, and Database servers.
+- Use variables, Jinja2 templates, and handlers.
+- Secure sensitive information using Ansible Vault.
+- Automate deployment and validate the infrastructure.
+
+## 2. Architecture Diagram
+
 ```mermaid
 flowchart TB
-    USER(["Users / Web Browser"])
-    INTERNET(("Internet"))
-    PYPI["Python Package Index — PyPI"]
-    REPO["Ubuntu Package Repositories"]
- 
-    USER --> INTERNET
- 
-    subgraph AWS["AWS Cloud"]
-        direction TB
-        IGW["Internet Gateway"]
- 
-        subgraph VPC["StockFlow VPC"]
-            direction TB
- 
-            subgraph PUBLIC["Public Subnet"]
-                direction LR
-                WEB["WEB TIER<br/>Nginx Reverse Proxy<br/>10.0.1.10<br/>HTTP : 80"]
-                CONTROL["ANSIBLE CONTROL NODE<br/>10.0.1.20<br/>Ansible + SSH<br/>APT-Cacher-NG : 3142<br/>Python Wheel Repository"]
-            end
- 
-            subgraph PRIVATE_APP["Private Application Subnet"]
-                APP["APPLICATION TIER<br/>Flask + Gunicorn<br/>10.0.2.10<br/>TCP : 5000<br/>Systemd Service"]
-            end
- 
-            subgraph PRIVATE_DB["Private Database Subnet"]
-                DB[("DATABASE TIER<br/>MySQL 8.4<br/>10.0.3.10<br/>TCP : 3306")]
-            end
- 
-            WEB ==>|HTTP : 5000| APP
-            APP ==>|MySQL : 3306| DB
- 
-            CONTROL -.->|SSH : 22| WEB
-            CONTROL -.->|SSH : 22| APP
-            CONTROL -.->|SSH : 22| DB
- 
-            WEB -.->|APT : 3142| CONTROL
-            APP -.->|APT : 3142| CONTROL
-            DB -.->|APT : 3142| CONTROL
- 
-            CONTROL -.->|Offline Python Wheels| APP
-        end
- 
-        IGW -->|HTTP : 80| WEB
-        CONTROL <--> IGW
+    U["User / Browser"]
+
+    subgraph AWS["AWS EC2 Infrastructure"]
+        C["Ansible Control Node<br/>10.0.1.20"]
+
+        W["Web Server<br/>Nginx<br/>10.0.1.10"]
+        A["Application Server<br/>Flask + Gunicorn<br/>10.0.2.10"]
+        D["Database Server<br/>MySQL<br/>10.0.3.10"]
+
+        C -. "SSH / Ansible" .-> W
+        C -. "SSH / Ansible" .-> A
+        C -. "SSH / Ansible" .-> D
+
+        W -->|"HTTP / Reverse Proxy"| A
+        A -->|"MySQL :3306"| D
     end
- 
-    INTERNET --> IGW
-    IGW <--> REPO
-    IGW <--> PYPI
- 
-    classDef web fill:#DBEAFE,stroke:#2563EB,color:#172554,stroke-width:2px
-    classDef app fill:#DCFCE7,stroke:#16A34A,color:#14532D,stroke-width:2px
-    classDef db fill:#FEF3C7,stroke:#D97706,color:#78350F,stroke-width:2px
-    classDef control fill:#F3E8FF,stroke:#9333EA,color:#581C87,stroke-width:2px
-    classDef external fill:#F1F5F9,stroke:#64748B,color:#0F172A
- 
-    class WEB web
-    class APP app
-    class DB db
-    class CONTROL control
-    class USER,INTERNET,IGW,PYPI,REPO external
- 
-    style AWS fill:#FFF7ED,stroke:#EA580C,stroke-width:2px
-    style VPC fill:#F8FAFC,stroke:#475569,stroke-width:2px
-    style PUBLIC fill:#EFF6FF,stroke:#60A5FA,stroke-dasharray:5 5
-    style PRIVATE_APP fill:#F0FDF4,stroke:#4ADE80,stroke-dasharray:5 5
-    style PRIVATE_DB fill:#FFFBEB,stroke:#FBBF24,stroke-dasharray:5 5
+
+    U -->|"HTTP :80"| W
 ```
- 
-Architecture Description
-Users access StockFlow through the Nginx web server.
-Nginx forwards application requests to the Flask application running through Gunicorn.
-The Flask application communicates with the MySQL database over the private network.
-Ansible automates configuration and deployment across all three tiers.
-APT-Cacher-NG provides package caching through the control node, avoiding the need for a NAT Gateway.
-AWS Infrastructure and Inventory
+
+### Architecture Workflow
+
+- The Ansible Control Node connects to all managed servers using SSH.
+- Ansible executes the respective roles on each server.
+- Nginx handles incoming HTTP requests.
+- The Application Server processes requests using Flask and Gunicorn.
+- The Database Server stores application data using MySQL.
+
+## 3. AWS Inventory Details
+
 The project uses four Ubuntu EC2 instances.
-InstanceRolePrivate IPInventory Groupyashu-ansibleAnsible Control Node10.0.1.20Controlyashu-webNginx Web Server10.0.1.10webserversyashu-appFlask Application Server10.0.2.10appserversyashu-databaseMySQL Database Server10.0.3.10dbservers
-Inventory Groups
-webservers: Nginx web server.
-appservers: Flask and Gunicorn application server.
-dbservers: MySQL database server.
-Network and Security
-HTTP traffic is accepted by the web tier.
-Application traffic is restricted to the web tier.
-MySQL traffic is restricted to the application server.
-SSH access is restricted to authorized infrastructure.
-MySQL is not exposed publicly.
-Database credentials and application secrets are managed using Ansible Vault.
-Ansible Roles
-1. Database Role
-Directory: roles/database/
-Responsibilities:
-Install MySQL Server.
-Install Python MySQL dependencies.
-Configure MySQL network binding.
-Create the StockFlow production database.
-Create the application database user.
-Configure database privileges.
-Enable and manage the MySQL service.
-Authentication uses MySQL's caching_sha2_password plugin.
-2. Application Server Role
-Directory: roles/appserver/
-Responsibilities:
-Install Python and system dependencies.
-Create a dedicated StockFlow Linux user.
-Deploy application source code.
-Create a Python virtual environment.
-Install Python dependencies.
-Configure production environment variables.
-Initialize the production database schema.
-Configure Gunicorn using systemd.
-Enable and start the StockFlow application service.
-3. Web Server Role
-Directory: roles/webserver/
-Responsibilities:
-Install Nginx.
-Configure the reverse proxy.
-Forward incoming HTTP requests to the Gunicorn application server.
-Enable and manage the Nginx service.
-Technology Stack
-ComponentTechnologyCloud PlatformAWSInfrastructureEC2, VPC, Security GroupsConfiguration ManagementAnsibleOperating SystemUbuntu 26.04 LTSWeb ServerNginxApplication FrameworkPython FlaskApplication ServerGunicornDatabaseMySQL 8.4Database DriverPyMySQLPackage CacheAPT-Cacher-NGVersion ControlGit and GitHub
-Repository Directory Structure
+
+| Instance | Inventory Group | Private IP | Responsibility |
+|---|---|---|---|
+| yashu-ansible | Control Node | 10.0.1.20 | Runs Ansible playbooks |
+| yashu-web | webservers | 10.0.1.10 | Nginx configuration |
+| yashu-app | appservers | 10.0.2.10 | Application deployment |
+| yashu-database | dbservers | 10.0.3.10 | MySQL configuration |
+
+### Inventory Configuration
+
+File: `inventory/hosts.ini`
+
+```ini
+[webservers]
+web01 ansible_host=10.0.1.10
+
+[appservers]
+app01 ansible_host=10.0.2.10
+
+[dbservers]
+db01 ansible_host=10.0.3.10
+
+[all:vars]
+ansible_user=ubuntu
+ansible_ssh_private_key_file=/home/ubuntu/.ssh/yashu-managed-key.pem
+```
+
+The inventory organizes managed servers into logical groups, allowing Ansible to execute tasks on specific server tiers.
+
+## 4. Ansible Project Structure
+
+```text
 ansible-three-tier/
+│
 ├── ansible.cfg
-├── README.md
-├── .gitignore
+│
 ├── inventory/
+│   ├── hosts.ini
 │   └── group_vars/
+│       └── all/
+│           ├── main.yml
+│           └── vault.yml
+│
 ├── playbooks/
 │   └── site.yml
-├── roles/
-│   ├── database/
-│   ├── appserver/
-│   └── webserver/
-└── application/
-    ├── requirements.txt
-    ├── wsgi.py
-    └── stockflow/
-Prerequisites
-AWS account.
-Four Ubuntu EC2 instances.
-SSH connectivity from the Ansible control node.
-Python 3 and Ansible installed on the control node.
-Required Ansible collections.
-Ansible Vault password.
-Configured AWS Security Groups and private network connectivity.
-Deployment Instructions
-Step 1: Clone the repository
-git clone <YOUR_GITHUB_REPOSITORY_URL>
-cd ansible-three-tier
-Step 2: Configure Ansible
-Review ansible.cfg and the inventory configuration.
-Ensure the inventory contains the correct private IP addresses and SSH connection settings.
-Step 3: Configure Ansible Vault
-Create or configure the encrypted variables file:
-ansible-vault create inventory/group_vars/all/vault.yml
-Required secret variables include:
-vault_stockflow_secret_key
-vault_mysql_root_password
-vault_mysql_password
-Never commit decrypted Vault files or Vault passwords.
-Step 4: Install Ansible collections
-ansible-galaxy collection install community.mysql
-Step 5: Verify host connectivity
-ansible all -m ping --ask-vault-pass
-Step 6: Validate the playbook
-ansible-playbook playbooks/site.yml --syntax-check
-Step 7: Execute the deployment
-ansible-playbook playbooks/site.yml --ask-vault-pass
-The playbook executes the deployment in the following order:
-Database server configuration.
-Application server deployment.
-Web server configuration.
-Validation and Testing
-1. Ansible Connectivity
-ansible all -m ping --ask-vault-pass
-Expected result: All managed hosts respond successfully.
-2. Database Service
-ansible dbservers -b -m shell -a "systemctl is-active mysql" --ask-vault-pass
-Expected result: active
-3. Database Authentication Plugin
-ansible dbservers -b -m shell \
-  -a "mysql -NBe \"SELECT User, Host, plugin FROM mysql.user WHERE User='stockflow_user';\"" \
-  --ask-vault-pass
-Expected authentication plugin: caching_sha2_password.
-4. Application Service
-ansible appservers -b -m shell \
-  -a "systemctl is-active stockflow" \
-  --ask-vault-pass
-Expected result: active
-5. Nginx Service
-ansible webservers -b -m shell \
-  -a "systemctl is-active nginx" \
-  --ask-vault-pass
-Expected result: active
-6. Application HTTP Validation
-From the control node, test the web server:
-curl -I http://10.0.1.10/
-Expected result: An HTTP response from the StockFlow application.
-7. Functional Validation
-Verify the following application functionality through the web interface:
-User registration.
-User login and logout.
-Inventory management.
-Product creation and updates.
-Stock movement tracking.
-Order management.
-Order completion.
-Dashboard statistics.
-Reports.
-User data isolation.
-Execution Playbook
-The main deployment playbook is:
-playbooks/site.yml
-It uses the following roles:
+│
+└── roles/
+    ├── webserver/
+    │   ├── tasks/
+    │   ├── handlers/
+    │   ├── defaults/
+    │   └── templates/
+    │
+    ├── appserver/
+    │   ├── tasks/
+    │   ├── handlers/
+    │   ├── defaults/
+    │   └── templates/
+    │
+    └── database/
+        ├── tasks/
+        ├── handlers/
+        ├── defaults/
+        └── templates/
+```
+
+### Important Configuration Files
+
+| File | Description |
+|---|---|
+| `ansible.cfg` | Defines Ansible execution settings. |
+| `hosts.ini` | Contains managed server details and groups. |
+| `group_vars/all/main.yml` | Stores common configuration variables. |
+| `group_vars/all/vault.yml` | Stores encrypted sensitive information. |
+| `playbooks/site.yml` | Main playbook that executes all roles. |
+
+## 5. Ansible Roles and Responsibilities
+
+The project uses three reusable roles to separate infrastructure configuration.
+
+### Web Server – `webserver`
+
+- Installs Nginx.
+- Deploys Nginx configuration using Jinja2 templates.
+- Configures reverse proxy communication with the Application Server.
+- Starts and enables the Nginx service.
+- Uses handlers to restart Nginx when configuration changes.
+
+### Application Server – `appserver`
+
+- Installs Python and required dependencies.
+- Creates application user and directories.
+- Configures the Python virtual environment.
+- Deploys the Flask application.
+- Configures Gunicorn using a systemd service.
+- Configures database connection variables securely.
+- Starts and enables the application service.
+
+### Database Server – `database`
+
+- Installs MySQL Server.
+- Configures MySQL using a Jinja2 template.
+- Starts and enables the MySQL service.
+- Creates the StockFlow database.
+- Creates the application database user.
+- Configures the required MySQL authentication plugin.
+
+## 6. Ansible Concepts Implemented
+
+| Concept | Implementation |
+|---|---|
+| Passwordless SSH | SSH key-based authentication from Control Node to managed servers. |
+| Inventory | Groups servers into Web, Application, and Database tiers. |
+| Variables | Stores reusable configuration values. |
+| Roles | Separates configuration into three reusable components. |
+| Tasks | Automates package installation and server configuration. |
+| Templates | Generates dynamic Nginx, MySQL, and application configuration files. |
+| Handlers | Restarts services when configuration changes. |
+| Ansible Vault | Encrypts sensitive credentials. |
+
+## 7. Playbook Execution
+
+Main playbook: `playbooks/site.yml`
+
+The playbook executes the roles in the following order:
+
+1. Database Server configuration.
+2. Application Server deployment.
+3. Web Server configuration.
+
+### Example
+
+```yaml
+---
 - name: Configure StockFlow database server
   hosts: dbservers
   become: true
   roles:
     - database
- 
+
 - name: Deploy StockFlow application server
   hosts: appservers
   become: true
   roles:
     - appserver
- 
+
 - name: Configure StockFlow web server
   hosts: webservers
   become: true
   roles:
     - webserver
-Security Considerations
-Application secrets are stored using Ansible Vault.
-Database access is restricted to the application server.
-MySQL is not exposed to the public internet.
-A dedicated Linux account runs the Flask application.
-Nginx acts as the public-facing web tier.
-Private SSH keys and passwords are excluded from version control.
-Development databases and local environment files are excluded from deployment artifacts.
-Project Outcome
-Successfully deployed a Flask-based retail inventory and order management application using Ansible automation on AWS.
-The deployment demonstrates:
-AWS three-tier architecture.
-Infrastructure configuration automation.
-Ansible role-based organization.
-MySQL database provisioning.
-Flask and Gunicorn application deployment.
-Nginx reverse proxy configuration.
-Secure secret management using Ansible Vault.
-Package management without a NAT Gateway using APT-Cacher-NG.
-Author
-Project: StockFlow – AWS Three-Tier Deployment Using Ansible
-Repository: https://github.com/Yashmitha-Chamala-xor/ansible-three-tier
+```
+
+## 8. Steps to Execute the Playbook
+
+Execute these commands from the Ansible Control Node.
+
+### Step 1: Navigate to the project directory
+
+```bash
+cd ~/ansible-three-tier
+```
+
+### Step 2: Activate the virtual environment
+
+```bash
+source .venv/bin/activate
+```
+
+### Step 3: Verify Ansible installation
+
+```bash
+ansible --version
+```
+
+### Step 4: Verify inventory
+
+```bash
+ansible-inventory --graph
+```
+
+### Step 5: Test SSH connectivity
+
+```bash
+ansible all -m ping
+```
+
+### Step 6: Check playbook syntax
+
+```bash
+ansible-playbook playbooks/site.yml --syntax-check
+```
+
+### Step 7: Execute the complete deployment
+
+```bash
+ansible-playbook playbooks/site.yml --ask-vault-pass
+```
+
+Ansible prompts for the Vault password and executes the three roles on their respective managed servers.
+
+## 9. Validation and Testing
+
+After deployment, the following checks are performed.
+
+### Check server connectivity
+
+```bash
+ansible all -m ping
+```
+
+### Check Nginx service
+
+```bash
+ansible webservers -b -m command -a "systemctl is-active nginx"
+```
+
+### Check Application service
+
+```bash
+ansible appservers -b -m command -a "systemctl is-active stockflow"
+```
+
+### Check MySQL service
+
+```bash
+ansible dbservers -b -m command -a "systemctl is-active mysql"
+```
+
+### Validate Nginx configuration
+
+```bash
+ansible webservers -b -m command -a "nginx -t"
+```
+
+### Test application access
+
+```bash
+curl -I http://<WEB_SERVER_PUBLIC_IP>
+```
+
+### Verify idempotency
+
+Execute the playbook again:
+
+```bash
+ansible-playbook playbooks/site.yml --ask-vault-pass
+```
+
+Ansible should report no unnecessary changes when the infrastructure is already in the desired state.
+
+## 10. Key Features
+
+- AWS EC2-based three-tier architecture.
+- Centralized Ansible automation.
+- Passwordless SSH authentication.
+- Organized inventory and group variables.
+- Reusable role-based configuration.
+- Jinja2 templates and event-driven handlers.
+- Secure credential management using Ansible Vault.
+- Automated deployment and validation.
+- Idempotent infrastructure configuration.
+
+## 11. Conclusion
+
+This project demonstrates infrastructure automation using Ansible on AWS. By implementing separate roles for Web, Application, and Database servers, the deployment becomes modular, reusable, and easier to maintain.
+
+The project demonstrates practical usage of Ansible inventory, variables, roles, templates, handlers, SSH authentication, and Ansible Vault in a real-world cloud deployment.
+
+**Technology Stack:** AWS EC2 | Ubuntu | Ansible | SSH | Nginx | Flask | Gunicorn | MySQL | Jinja2 | Ansible Vault

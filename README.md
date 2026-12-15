@@ -8,29 +8,79 @@ Database Tier: MySQL 8.4 database.
 Ansible is used to automate infrastructure configuration, software installation, application deployment, and service management.
 APT-Cacher-NG is configured on the Ansible control node to provide package caching for managed EC2 instances without requiring a NAT Gateway.
 Architecture Diagram
+## Architecture Diagram
+ 
+```mermaid
 flowchart TB
-    U["Users / Web Browser"]
-    WEB["Web Tier<br/>Nginx<br/>EC2: 10.0.1.10<br/>Port 80"]
-    APP["Application Tier<br/>Flask + Gunicorn<br/>EC2: 10.0.2.10<br/>Port 5000"]
-    DB[("Database Tier<br/>MySQL 8.4<br/>EC2: 10.0.3.10<br/>Port 3306")]
+    USER(["Users / Web Browser"])
+    INTERNET(("Internet"))
+    PYPI["Python Package Index — PyPI"]
+    REPO["Ubuntu Package Repositories"]
  
-    CONTROL["Ansible Control Node<br/>10.0.1.20"]
-    CACHE["APT-Cacher-NG<br/>Port 3142"]
+    USER --> INTERNET
  
-    U --> WEB
-    WEB --> APP
-    APP --> DB
+    subgraph AWS["AWS Cloud"]
+        direction TB
+        IGW["Internet Gateway"]
  
-    CONTROL --> WEB
-    CONTROL --> APP
-    CONTROL --> DB
-    CONTROL --> CACHE
-    CACHE --> REPO["Ubuntu Package Repositories"]
+        subgraph VPC["StockFlow VPC"]
+            direction TB
  
-    style WEB fill:#dbeafe,stroke:#2563eb,color:#111827
-    style APP fill:#dcfce7,stroke:#16a34a,color:#111827
-    style DB fill:#fef3c7,stroke:#d97706,color:#111827
-    style CONTROL fill:#ede9fe,stroke:#7c3aed,color:#111827
+            subgraph PUBLIC["Public Subnet"]
+                direction LR
+                WEB["WEB TIER<br/>Nginx Reverse Proxy<br/>10.0.1.10<br/>HTTP : 80"]
+                CONTROL["ANSIBLE CONTROL NODE<br/>10.0.1.20<br/>Ansible + SSH<br/>APT-Cacher-NG : 3142<br/>Python Wheel Repository"]
+            end
+ 
+            subgraph PRIVATE_APP["Private Application Subnet"]
+                APP["APPLICATION TIER<br/>Flask + Gunicorn<br/>10.0.2.10<br/>TCP : 5000<br/>Systemd Service"]
+            end
+ 
+            subgraph PRIVATE_DB["Private Database Subnet"]
+                DB[("DATABASE TIER<br/>MySQL 8.4<br/>10.0.3.10<br/>TCP : 3306")]
+            end
+ 
+            WEB ==>|HTTP : 5000| APP
+            APP ==>|MySQL : 3306| DB
+ 
+            CONTROL -.->|SSH : 22| WEB
+            CONTROL -.->|SSH : 22| APP
+            CONTROL -.->|SSH : 22| DB
+ 
+            WEB -.->|APT : 3142| CONTROL
+            APP -.->|APT : 3142| CONTROL
+            DB -.->|APT : 3142| CONTROL
+ 
+            CONTROL -.->|Offline Python Wheels| APP
+        end
+ 
+        IGW -->|HTTP : 80| WEB
+        CONTROL <--> IGW
+    end
+ 
+    INTERNET --> IGW
+    IGW <--> REPO
+    IGW <--> PYPI
+ 
+    classDef web fill:#DBEAFE,stroke:#2563EB,color:#172554,stroke-width:2px
+    classDef app fill:#DCFCE7,stroke:#16A34A,color:#14532D,stroke-width:2px
+    classDef db fill:#FEF3C7,stroke:#D97706,color:#78350F,stroke-width:2px
+    classDef control fill:#F3E8FF,stroke:#9333EA,color:#581C87,stroke-width:2px
+    classDef external fill:#F1F5F9,stroke:#64748B,color:#0F172A
+ 
+    class WEB web
+    class APP app
+    class DB db
+    class CONTROL control
+    class USER,INTERNET,IGW,PYPI,REPO external
+ 
+    style AWS fill:#FFF7ED,stroke:#EA580C,stroke-width:2px
+    style VPC fill:#F8FAFC,stroke:#475569,stroke-width:2px
+    style PUBLIC fill:#EFF6FF,stroke:#60A5FA,stroke-dasharray:5 5
+    style PRIVATE_APP fill:#F0FDF4,stroke:#4ADE80,stroke-dasharray:5 5
+    style PRIVATE_DB fill:#FFFBEB,stroke:#FBBF24,stroke-dasharray:5 5
+```
+ 
 Architecture Description
 Users access StockFlow through the Nginx web server.
 Nginx forwards application requests to the Flask application running through Gunicorn.

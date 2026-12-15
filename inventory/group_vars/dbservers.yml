@@ -1,0 +1,8 @@
+---
+mysql_service: mysql
+ 
+mysql_database: stockflow_db
+ 
+mysql_bind_address: "10.0.3.10"
+ 
+mysql_port: 3306

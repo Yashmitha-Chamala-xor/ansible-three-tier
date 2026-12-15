@@ -1,0 +1,9 @@
+---
+web_server_name: nginx
+ 
+web_server_port: 80
+ 
+app_server_port: 5000
+
+app_server_host: "{{ hostvars['yashu-app']['ansible_host'] }}"
+ 

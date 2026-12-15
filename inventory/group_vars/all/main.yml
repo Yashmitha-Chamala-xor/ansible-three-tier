@@ -1,0 +1,21 @@
+---
+stockflow_app_name: stockflow
+stockflow_app_user: stockflow
+stockflow_app_group: stockflow
+ 
+stockflow_app_dir: /opt/stockflow
+stockflow_venv_dir: /opt/stockflow/venv
+ 
+stockflow_db_name: stockflow
+stockflow_db_user: stockflow_user
+stockflow_db_host: 10.0.3.10
+stockflow_db_port: 3306
+ 
+stockflow_app_host: 10.0.2.10
+stockflow_app_port: 5000
+ 
+stockflow_web_host: 10.0.1.10
+stockflow_web_port: 80
+ 
+stockflow_mysql_bind_address: 10.0.3.10
+ 

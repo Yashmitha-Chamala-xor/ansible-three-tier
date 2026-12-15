@@ -1,0 +1,17 @@
+ 
+---
+mysql_service_name: mysql
+ 
+mysql_packages:
+  - mysql-server
+  - python3-pymysql
+ 
+mysql_config_file: /etc/mysql/mysql.conf.d/99-stockflow.cnf
+mysql_socket: /var/run/mysqld/mysqld.sock
+ 
+mysql_database_name: "{{ stockflow_db_name }}"
+mysql_application_user: "{{ stockflow_db_user }}"
+mysql_application_password: "{{ vault_mysql_password }}"
+mysql_application_host: "{{ stockflow_app_host }}"
+mysql_bind_address: "{{ stockflow_mysql_bind_address }}"
+ 

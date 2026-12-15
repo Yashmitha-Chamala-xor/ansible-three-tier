@@ -1,0 +1,16 @@
+---
+app_name: stockflow
+ 
+app_directory: /opt/stockflow
+ 
+app_user: stockflow
+ 
+app_port: 5000
+ 
+app_workers: 2
+
+mysql_port: 3306
+
+mysql_database: stockflow_db
+
+

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+ 
+{% block title %}Products - StockFlow{% endblock %}
+ 
+{% block content %}
+ 
+<div class="d-flex justify-content-between mb-4">
+    <h2>Products</h2>
+ 
+    <a href="{{ url_for('products.add_product') }}"
+       class="btn btn-primary">
+        + Add Product
+    </a>
+</div>
+ 
+<form method="GET" class="mb-3">
+    <div class="input-group">
+        <input type="text"
+               name="search"
+               class="form-control"
+               placeholder="Search products..."
+               value="{{ search }}">
+ 
+        <button class="btn btn-dark">Search</button>
+    </div>
+</form>
+ 
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-striped mb-0">
+ 
+            <thead>
+                <tr>
+                    <th>SKU</th>
+                    <th>Name</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Quantity</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+ 
+            <tbody>
+                {% for product in products %}
+ 
+                <tr>
+                    <td>{{ product.sku }}</td>
+                    <td>{{ product.name }}</td>
+                    <td>{{ product.category or '-' }}</td>
+                    <td>₹{{ "%.2f"|format(product.price) }}</td>
+                    <td>{{ product.quantity }}</td>
+ 
+                    <td>
+                        {% if product.is_low_stock %}
+                            <span class="badge bg-danger">
+                                Low Stock
+                            </span>
+                        {% else %}
+                            <span class="badge bg-success">
+                                Available
+                            </span>
+                        {% endif %}
+                    </td>
+ 
+                    <td>
+                        <a href="{{ url_for(
+                            'products.edit_product',
+                            product_id=product.id
+                        ) }}" class="btn btn-sm btn-warning">
+                            Edit
+                        </a>
+ 
+                        <form method="POST"
+                              action="{{ url_for(
+                                  'products.delete_product',
+                                  product_id=product.id
+                              ) }}"
+                              class="d-inline">
+ 
+                            <input type="hidden"
+                                   name="csrf_token"
+                                   value="{{ csrf_token() }}">
+ 
+                            <button class="btn btn-sm btn-danger"
+                                    onclick="return confirm('Delete this product?')">
+                                Delete
+                            </button>
+ 
+                        </form>
+                    </td>
+                </tr>
+ 
+                {% else %}
+ 
+                <tr>
+                    <td colspan="7" class="text-center">
+                        No products found.
+                    </td>
+                </tr>
+ 
+                {% endfor %}
+            </tbody>
+ 
+        </table>
+    </div>
+</div>
+ 
+{% endblock %}

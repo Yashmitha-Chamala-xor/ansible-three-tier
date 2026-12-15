@@ -1,0 +1,23 @@
+---
+- name: Configure APT proxy on all managed servers
+  hosts: all
+  become: true
+ 
+  vars:
+    apt_proxy_url: "http://10.0.1.20:3142"
+ 
+  tasks:
+    - name: Configure HTTP APT proxy
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/01proxy
+        content: |
+          Acquire::http::Proxy "{{ apt_proxy_url }}";
+        owner: root
+        group: root
+        mode: "0644"
+ 
+    - name: Update APT package cache through proxy
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 0
+

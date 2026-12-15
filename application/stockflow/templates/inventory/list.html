@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+ 
+{% block title %}Inventory - StockFlow{% endblock %}
+ 
+{% block content %}
+ 
+<h2 class="mb-4">Inventory Management</h2>
+ 
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+ 
+        <h5>Update Stock</h5>
+ 
+        <form method="POST"
+              action="{{ url_for('inventory.update_stock') }}">
+ 
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+ 
+            <div class="row">
+ 
+                <div class="col-md-3 mb-3">
+                    <label>Product</label>
+ 
+                    <select name="product_id"
+                            class="form-select"
+                            required>
+ 
+                        {% for product in products %}
+                        <option value="{{ product.id }}">
+                            {{ product.name }} ({{ product.sku }})
+                        </option>
+                        {% endfor %}
+ 
+                    </select>
+                </div>
+ 
+                <div class="col-md-3 mb-3">
+                    <label>Movement</label>
+ 
+                    <select name="movement_type"
+                            class="form-select">
+ 
+                        <option value="stock_in">Stock In</option>
+                        <option value="stock_out">Stock Out</option>
+ 
+                    </select>
+                </div>
+ 
+                <div class="col-md-2 mb-3">
+                    <label>Quantity</label>
+ 
+                    <input type="number"
+                           name="quantity"
+                           min="1"
+                           class="form-control"
+                           required>
+                </div>
+ 
+                <div class="col-md-4 mb-3">
+                    <label>Reference</label>
+ 
+                    <input type="text"
+                           name="reference"
+                           class="form-control"
+                           placeholder="Purchase or return reference">
+                </div>
+ 
+            </div>
+ 
+            <button class="btn btn-primary">
+                Update Inventory
+            </button>
+ 
+        </form>
+ 
+    </div>
+</div>
+ 
+<div class="card shadow-sm">
+    <div class="card-body">
+ 
+        <h5>Stock Movement History</h5>
+ 
+        <div class="table-responsive">
+            <table class="table table-striped">
+ 
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Movement</th>
+                        <th>Quantity Change</th>
+                        <th>User</th>
+                        <th>Date</th>
+                        <th>Reference</th>
+                    </tr>
+                </thead>
+ 
+                <tbody>
+ 
+                    {% for movement in movements %}
+ 
+                    <tr>
+                        <td>{{ movement.product.name }}</td>
+                        <td>{{ movement.movement_type }}</td>
+                        <td>{{ movement.quantity }}</td>
+                        <td>{{ movement.user.username }}</td>
+                        <td>{{ movement.created_at.strftime('%d-%m-%Y %H:%M') }}</td>
+                        <td>{{ movement.reference or '-' }}</td>
+                    </tr>
+ 
+                    {% else %}
+ 
+                    <tr>
+                        <td colspan="6" class="text-center">
+                            No stock movements recorded.
+                        </td>
+                    </tr>
+ 
+                    {% endfor %}
+ 
+                </tbody>
+ 
+            </table>
+        </div>
+ 
+    </div>
+</div>
+ 
+{% endblock %}
+

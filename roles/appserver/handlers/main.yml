@@ -1,0 +1,9 @@
+---
+- name: Reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+ 
+- name: Restart StockFlow
+  ansible.builtin.service:
+    name: stockflow
+    state: restarted

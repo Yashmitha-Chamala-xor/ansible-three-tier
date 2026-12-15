@@ -1,0 +1,22 @@
+ 
+---
+app_packages:
+  - python3
+  - python3-venv
+  - python3-pip
+  - build-essential
+  - acl
+ 
+app_user: "{{ stockflow_app_user }}"
+app_group: "{{ stockflow_app_group }}"
+ 
+app_root: "{{ stockflow_app_dir }}"
+app_code_dir: "{{ stockflow_app_dir }}/application"
+app_venv: "{{ stockflow_venv_dir }}"
+ 
+app_service_name: stockflow
+app_bind_address: "{{ stockflow_app_host }}"
+app_port: "{{ stockflow_app_port }}"
+ 
+stockflow_archive_path: /tmp/stockflow-deploy.tar.gz
+ 

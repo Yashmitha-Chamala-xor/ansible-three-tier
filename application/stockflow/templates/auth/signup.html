@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+ 
+{% block title %}Sign Up - StockFlow{% endblock %}
+ 
+{% block content %}
+<div class="container mt-5" style="max-width: 450px;">
+ 
+    <div class="card shadow">
+        <div class="card-body p-4">
+ 
+            <h2 class="text-center mb-3">StockFlow</h2>
+            <h5 class="text-center mb-4">Create your account</h5>
+ 
+            <form method="POST">
+                <input type="hidden" name="csrf_token"
+                       value="{{ csrf_token() }}">
+ 
+                <div class="mb-3">
+                    <label class="form-label">Username</label>
+                    <input type="text" name="username"
+                           class="form-control" minlength="3" required>
+                </div>
+ 
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" name="email"
+                           class="form-control" required>
+                </div>
+ 
+                <div class="mb-3">
+                    <label class="form-label">Password</label>
+                    <input type="password" name="password"
+                           class="form-control" minlength="8" required>
+                </div>
+ 
+                <div class="mb-3">
+                    <label class="form-label">Confirm Password</label>
+                    <input type="password" name="confirm_password"
+                           class="form-control" minlength="8" required>
+                </div>
+ 
+                <button type="submit"
+                        class="btn btn-success w-100">
+                    Create Account
+                </button>
+            </form>
+ 
+            <div class="text-center mt-4">
+                Already have an account?
+                <a href="{{ url_for('auth.login') }}">Login</a>
+            </div>
+ 
+        </div>
+    </div>
+</div>
+{% endblock %}
+

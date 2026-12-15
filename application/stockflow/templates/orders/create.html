@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Create Order - StockFlow{% endblock %}
+{% block content %}
+ 
+<h2>Create Order</h2>
+ 
+<form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+ 
+    <div class="mb-3">
+        <label>Customer Name</label>
+        <input name="customer_name" class="form-control" required>
+    </div>
+ 
+    <div class="mb-3">
+        <label>Customer Email</label>
+        <input name="customer_email" type="email" class="form-control">
+    </div>
+ 
+    <h4>Products</h4>
+ 
+    <table class="table">
+        <thead>
+            <tr><th>Product</th><th>Available</th><th>Quantity</th></tr>
+        </thead>
+        <tbody>
+            {% for product in products %}
+            <tr>
+                <td>{{ product.name }}</td>
+                <td>{{ product.quantity }}</td>
+                <td>
+                    <input type="number"
+                           name="quantity_{{ product.id }}"
+                           min="0"
+                           max="{{ product.quantity }}"
+                           value="0"
+                           class="form-control">
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+ 
+    <button class="btn btn-primary">Create Order</button>
+</form>
+ 
+{% endblock %}
+ 

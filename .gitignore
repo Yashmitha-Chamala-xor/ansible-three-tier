@@ -1,0 +1,77 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+ 
+# Environment secrets
+.env
+.env.*
+!.env.example
+ 
+# Ansible Vault and passwords
+.vault_pass
+.vault-password
+vault-password-file
+ 
+# SSH keys
+*.pem
+*.key
+id_rsa
+id_ed25519
+ 
+# Development databases
+*.db
+*.sqlite
+*.sqlite3
+instance/
+ 
+# Backups
+*.backup
+backups/
+ 
+# Git
+.git/
+ 
+# Temporary files
+*.log
+*.tar.gz
+ # Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+ 
+# Environment secrets
+.env
+.env.*
+!.env.example
+ 
+# Ansible Vault and passwords
+.vault_pass
+.vault-password
+vault-password-file
+ 
+# SSH keys
+*.pem
+*.key
+id_rsa
+id_ed25519
+ 
+# Development databases
+*.db
+*.sqlite
+*.sqlite3
+instance/
+ 
+# Backups
+*.backup
+backups/
+ 
+# Git
+.git/
+ 
+# Temporary files
+*.log
+*.tar.gz
+ 

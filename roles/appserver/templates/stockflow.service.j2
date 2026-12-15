@@ -1,0 +1,21 @@
+[Unit]
+Description=StockFlow Flask Application
+After=network.target
+ 
+[Service]
+Type=simple
+User={{ app_user }}
+Group={{ app_group }}
+ 
+WorkingDirectory={{ app_code_dir }}
+ 
+EnvironmentFile={{ app_code_dir }}/.env
+Environment=PYTHONPATH={{ app_code_dir }}
+ 
+ExecStart={{ app_venv }}/bin/gunicorn --workers 3 --bind {{ app_bind_address }}:{{ app_port }} --access-logfile - --error-logfile - wsgi:app
+ 
+Restart=always
+RestartSec=5
+ 
+[Install]
+WantedBy=multi-user.target

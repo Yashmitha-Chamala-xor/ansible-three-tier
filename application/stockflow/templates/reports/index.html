@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Reports - StockFlow{% endblock %}
+{% block content %}
+ 
+<h2 class="mb-4">Reports</h2>
+ 
+<div class="row g-3">
+ 
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <h6>Completed Sales</h6>
+                <h3>₹{{ "%.2f"|format(total_sales) }}</h3>
+            </div>
+        </div>
+    </div>
+ 
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <h6>Completed Orders</h6>
+                <h3>{{ completed_orders }}</h3>
+            </div>
+        </div>
+    </div>
+ 
+    <div class="col-md-3">
+        <div class="card bg-warning text-dark">
+            <div class="card-body">
+                <h6>Pending Orders</h6>
+                <h3>{{ pending_orders }}</h3>
+            </div>
+        </div>
+    </div>
+ 
+    <div class="col-md-3">
+        <div class="card bg-dark text-white">
+            <div class="card-body">
+                <h6>Inventory Value</h6>
+                <h3>₹{{ "%.2f"|format(inventory_value) }}</h3>
+            </div>
+        </div>
+    </div>
+ 
+</div>
+ 
+<h4 class="mt-5">Low Stock Products</h4>
+ 
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>SKU</th>
+            <th>Product</th>
+            <th>Quantity</th>
+            <th>Reorder Level</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for product in low_stock_products %}
+        <tr>
+            <td>{{ product.sku }}</td>
+            <td>{{ product.name }}</td>
+            <td>{{ product.quantity }}</td>
+            <td>{{ product.reorder_level }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4">No low-stock products.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+ 
+{% endblock %}

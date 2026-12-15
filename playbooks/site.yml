@@ -1,0 +1,19 @@
+---
+- name: Configure StockFlow database server
+  hosts: dbservers
+  become: true
+  roles:
+    - database
+ 
+- name: Deploy StockFlow application server
+  hosts: appservers
+  become: true
+  roles:
+    - appserver
+ 
+- name: Configure StockFlow web server
+  hosts: webservers
+  become: true
+  roles:
+    - webserver
+ 

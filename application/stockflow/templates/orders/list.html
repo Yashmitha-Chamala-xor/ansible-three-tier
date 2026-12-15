@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Orders - StockFlow{% endblock %}
+{% block content %}
+ 
+<div class="d-flex justify-content-between mb-4">
+    <h2>Orders</h2>
+    <a href="{{ url_for('orders.create') }}" class="btn btn-primary">
+        Create Order
+    </a>
+</div>
+ 
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Order</th>
+            <th>Customer</th>
+            <th>Status</th>
+            <th>Total</th>
+            <th>Date</th>
+            <th>Details</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for order in orders %}
+        <tr>
+            <td>{{ order.order_number }}</td>
+            <td>{{ order.customer_name }}</td>
+            <td>{{ order.status }}</td>
+            <td>₹{{ "%.2f"|format(order.total_amount) }}</td>
+            <td>{{ order.created_at.strftime('%d-%m-%Y') }}</td>
+            <td>
+                <a href="{{ url_for('orders.detail', order_id=order.id) }}">
+                    View
+                </a>
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6">No orders found.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+ 
+{% endblock %}
+

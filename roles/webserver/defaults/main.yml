@@ -1,0 +1,11 @@
+---
+nginx_packages:
+  - nginx
+ 
+nginx_service_name: nginx
+nginx_site_name: stockflow
+ 
+nginx_listen_port: "{{ stockflow_web_port }}"
+nginx_app_host: "{{ stockflow_app_host }}"
+nginx_app_port: "{{ stockflow_app_port }}"
+ 

@@ -1,0 +1,19 @@
+body {
+    background-color: #f5f6fa;
+    font-family: Arial, sans-serif;
+}
+ 
+.card {
+    border: none;
+    border-radius: 10px;
+}
+ 
+.nav-link {
+    color: #333;
+    padding: 10px;
+}
+ 
+.nav-link:hover {
+    background-color: #e2e6ea;
+    border-radius: 5px;
+}

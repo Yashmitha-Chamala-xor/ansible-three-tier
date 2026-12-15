@@ -1,0 +1,174 @@
+ 
+---
+- name: Update apt package cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+ 
+- name: Install application system packages
+  ansible.builtin.apt:
+    name: "{{ app_packages }}"
+    state: present
+ 
+- name: Create StockFlow application group
+  ansible.builtin.group:
+    name: "{{ app_group }}"
+    state: present
+ 
+- name: Create StockFlow application user
+  ansible.builtin.user:
+    name: "{{ app_user }}"
+    group: "{{ app_group }}"
+    system: true
+    shell: /usr/sbin/nologin
+    create_home: false
+ 
+- name: Create StockFlow application directory
+  ansible.builtin.file:
+    path: "{{ app_root }}"
+    state: directory
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    mode: "0755"
+ 
+- name: Create application code directory
+  ansible.builtin.file:
+    path: "{{ app_code_dir }}"
+    state: directory
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    mode: "0755"
+ 
+# Create a filtered archive on the Ansible control node.
+- name: Create filtered StockFlow deployment archive
+  ansible.builtin.command:
+    argv:
+      - tar
+      - -czf
+      - "{{ stockflow_archive_path }}"
+      - --exclude=.env
+      - --exclude=instance
+      - --exclude=*.db
+      - --exclude=*.sqlite
+      - --exclude=*.sqlite3
+      - --exclude=*.backup
+      - --exclude=__pycache__
+      - --exclude=*.pyc
+      - --exclude=.git
+      - --exclude=.venv
+      - --exclude=venv
+      - .
+  args:
+    chdir: "{{ playbook_dir }}/../application"
+  delegate_to: localhost
+  become: false
+  run_once: true
+ 
+- name: Transfer StockFlow deployment archive
+  ansible.builtin.copy:
+    src: "{{ stockflow_archive_path }}"
+    dest: /tmp/stockflow-deploy.tar.gz
+    owner: root
+    group: root
+    mode: "0600"
+ 
+- name: Extract StockFlow application files
+  ansible.builtin.unarchive:
+    src: /tmp/stockflow-deploy.tar.gz
+    dest: "{{ app_code_dir }}"
+    remote_src: true
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+ 
+- name: Ensure application files have correct ownership
+  ansible.builtin.file:
+    path: "{{ app_code_dir }}"
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    recurse: true
+ 
+- name: Remove temporary deployment archive from application server
+  ansible.builtin.file:
+    path: /tmp/stockflow-deploy.tar.gz
+    state: absent
+ 
+- name: Remove temporary deployment archive from control node
+  ansible.builtin.file:
+    path: "{{ stockflow_archive_path }}"
+    state: absent
+  delegate_to: localhost
+  become: false
+  run_once: true
+ 
+- name: Create Python virtual environment
+  ansible.builtin.command:
+    cmd: "python3 -m venv {{ app_venv }}"
+    creates: "{{ app_venv }}/bin/python"
+
+- name: Create offline Python packages directory
+  ansible.builtin.file:
+    path: /opt/stockflow/wheels
+    state: directory
+    mode: "0755"
+ 
+- name: Copy offline Python packages
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../files/wheels/"
+    dest: /opt/stockflow/wheels/
+    mode: "0644"
+ 
+- name: Install StockFlow Python dependencies
+  ansible.builtin.pip:
+    requirements: /opt/stockflow/application/requirements.txt
+    executable: "{{ app_venv }}/bin/pip"
+    extra_args: "--no-index --find-links=/opt/stockflow/wheels"
+ 
+- name: Create StockFlow production environment file
+  ansible.builtin.template:
+    src: stockflow.env.j2
+    dest: "{{ app_code_dir }}/.env"
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    mode: "0640"
+  no_log: true
+  notify: Restart StockFlow
+ 
+- name: Create StockFlow systemd service
+  ansible.builtin.template:
+    src: stockflow.service.j2
+    dest: /etc/systemd/system/stockflow.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Reload systemd
+    - Restart StockFlow
+
+- name: Install ACL for Ansible privilege escalation
+  ansible.builtin.apt:
+    name: acl
+    state: present
+ 
+- name: Initialize production database schema
+  ansible.builtin.command:
+    cmd: "{{ app_venv }}/bin/python init_db.py"
+    chdir: "{{ app_code_dir }}"
+  become: true
+  become_user: "{{ app_user }}"
+  environment:
+    PYTHONPATH: "{{ app_code_dir }}"
+ 
+- name: Apply pending service configuration
+  ansible.builtin.meta: flush_handlers
+ 
+- name: Enable and start StockFlow
+  ansible.builtin.service:
+    name: "{{ app_service_name }}"
+    state: started
+    enabled: true
+ 
+- name: Verify StockFlow service
+  ansible.builtin.command:
+    cmd: systemctl is-active stockflow
+  changed_when: false
+ 

@@ -1,0 +1,61 @@
+---
+- name: Update apt package cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+ 
+- name: Install MySQL and Python MySQL dependencies
+  ansible.builtin.apt:
+    name: "{{ mysql_packages }}"
+    state: present
+ 
+- name: Enable and start MySQL
+  ansible.builtin.service:
+    name: "{{ mysql_service_name }}"
+    state: started
+    enabled: true
+ 
+- name: Configure MySQL network binding
+  ansible.builtin.template:
+    src: my.cnf.j2
+    dest: "{{ mysql_config_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart MySQL
+
+- name: Update default MySQL bind address
+  ansible.builtin.lineinfile:
+    path: /etc/mysql/mysql.conf.d/mysqld.cnf
+    regexp: '^\s*bind-address\s*='
+    line: "bind-address = {{ mysql_bind_address }}"
+    backup: true
+  notify: Restart MySQL
+ 
+- name: Apply MySQL configuration before creating database
+  ansible.builtin.meta: flush_handlers
+ 
+- name: Create StockFlow production database
+  community.mysql.mysql_db:
+    name: "{{ mysql_database_name }}"
+    state: present
+    login_unix_socket: "{{ mysql_socket }}"
+  become: true
+ 
+- name: Create StockFlow database user
+  community.mysql.mysql_user:
+    name: "{{ mysql_application_user }}"
+    plugin: caching_sha2_password
+    plugin_auth_string: "{{ mysql_application_password }}"
+    salt: "stockflowSalt2026XYZ"
+    host: "{{ mysql_application_host }}"
+    priv: "{{ mysql_database_name }}.*:ALL"
+    state: present
+    update_password: always
+    login_unix_socket: "{{ mysql_socket }}"
+  no_log: true
+ 
+- name: Verify MySQL service is running
+  ansible.builtin.service:
+    name: "{{ mysql_service_name }}"
+    state: started
